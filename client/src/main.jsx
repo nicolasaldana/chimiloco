@@ -34,6 +34,7 @@ import './admin-price-card-reset.css'
 import './price-settings-modal.css'
 import './order-edit-modal.css'
 import './page-atmosphere.css'
+import './brand-experience.css'
 import App from './App.jsx'
 
 createRoot(document.getElementById('root')).render(

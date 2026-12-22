@@ -37,6 +37,16 @@ function orders() {
   `)
 }
 
+function orderById(id) {
+  return rows(`
+    SELECT orders.id, orders.customer_name AS customerName, orders.product_id AS productId,
+      products.name AS productName, orders.quantity, orders.status, orders.paid, orders.created_at AS createdAt,
+      (orders.quantity * products.price_cents) / 100.0 AS total
+    FROM orders JOIN products ON products.id = orders.product_id
+    WHERE orders.id = ?
+  `, [id]).then((result) => result[0])
+}
+
 app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'chimiloco-api' }))
 app.get('/api/products', async (_req, res) => res.json(await products()))
 app.get('/api/orders', async (_req, res) => res.json(await orders()))
@@ -67,15 +77,19 @@ app.post('/api/orders', async (req, res) => {
   if (product.stock < quantity) return res.status(409).json({ error: `Solo quedan ${product.stock} unidades disponibles.` })
 
   const tx = await getClient().transaction('write')
+  let orderId
   try {
-    await tx.execute({ sql: 'INSERT INTO orders (customer_name, product_id, quantity) VALUES (?, ?, ?)', args: [customerName, productId, quantity] })
+    const inserted = await tx.execute({ sql: 'INSERT INTO orders (customer_name, product_id, quantity) VALUES (?, ?, ?)', args: [customerName, productId, quantity] })
     await tx.execute({ sql: 'UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?', args: [quantity, productId, quantity] })
     await tx.commit()
-    res.status(201).json((await orders())[0])
+    orderId = inserted.lastInsertRowid
   } catch (error) {
     await tx.rollback()
-    res.status(500).json({ error: 'No se pudo guardar el pedido.' })
+    return res.status(500).json({ error: 'No se pudo guardar el pedido.' })
   }
+  const createdOrder = await orderById(orderId)
+  if (!createdOrder) return res.status(500).json({ error: 'El pedido se guardó, pero no pudimos cargarlo.' })
+  res.status(201).json(createdOrder)
 })
 
 app.patch('/api/orders/:id', async (req, res) => {
@@ -92,7 +106,7 @@ app.patch('/api/orders/:id', async (req, res) => {
     await tx.execute({ sql: 'UPDATE orders SET customer_name = ?, quantity = ? WHERE id = ?', args: [parsed.data.customerName, parsed.data.quantity, existing.id] })
     await tx.execute({ sql: 'UPDATE products SET stock = stock - ? WHERE id = ?', args: [difference, existing.productId] })
     await tx.commit()
-    res.json((await orders()).find((order) => order.id === existing.id))
+    res.json(await orderById(existing.id))
   } catch (error) {
     await tx.rollback()
     res.status(500).json({ error: 'No se pudo editar el pedido.' })
@@ -120,10 +134,10 @@ app.patch('/api/orders/:id/status', async (req, res) => {
   if (!allowedStatuses.includes(status)) return res.status(400).json({ error: 'Estado no válido.' })
   const existing = (await rows('SELECT id, status, product_id AS productId, quantity FROM orders WHERE id = ?', [req.params.id]))[0]
   if (!existing) return res.status(404).json({ error: 'Pedido no encontrado.' })
-  if (existing.status === status) return res.json((await orders()).find((order) => order.id === existing.id))
+  if (existing.status === status) return res.json(await orderById(existing.id))
 
   await run('UPDATE orders SET status = ? WHERE id = ?', [status, existing.id])
-  res.json((await orders()).find((order) => order.id === existing.id))
+  res.json(await orderById(existing.id))
 })
 
 app.patch('/api/orders/:id/payment', async (req, res) => {
@@ -132,7 +146,7 @@ app.patch('/api/orders/:id/payment', async (req, res) => {
   const existing = (await rows('SELECT id FROM orders WHERE id = ?', [req.params.id]))[0]
   if (!existing) return res.status(404).json({ error: 'Pedido no encontrado.' })
   await run('UPDATE orders SET paid = ? WHERE id = ?', [paid ? 1 : 0, existing.id])
-  res.json((await orders()).find((order) => order.id === existing.id))
+  res.json(await orderById(existing.id))
 })
 
 await initDatabase()
