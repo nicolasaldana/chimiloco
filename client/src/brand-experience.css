@@ -55,6 +55,9 @@ body {
 }
 
 .topbar-over-banner {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
   top: 18px;
   width: min(1200px, calc(100% - 48px));
   height: 70px;
@@ -88,13 +91,21 @@ body {
 }
 
 .topbar nav button,
-.topbar-over-banner nav button {
+.topbar nav .home-nav-link,
+.topbar nav .home-order-link,
+.topbar-over-banner nav button,
+.topbar-over-banner nav .home-nav-link,
+.topbar-over-banner nav .home-order-link {
+  display: inline-flex;
   min-height: 42px;
+  align-items: center;
+  gap: 8px;
   padding: 0 15px;
   border: 1px solid transparent;
   border-radius: 999px;
   color: var(--ink);
   font-size: 12px;
+  text-decoration: none;
   transition:
     color 180ms ease,
     background 180ms ease,
@@ -102,7 +113,9 @@ body {
     transform 180ms var(--ease-out);
 }
 
-.topbar nav button:hover {
+.topbar nav button:hover,
+.topbar nav .home-nav-link:hover,
+.topbar nav .home-order-link:hover {
   transform: translateY(-2px);
   border-color: rgba(44, 118, 86, 0.17);
   background: #edf3e3;
@@ -114,15 +127,27 @@ body {
   color: var(--deep);
 }
 
-.topbar-over-banner nav button {
+.topbar-over-banner nav button,
+.topbar-over-banner nav .home-nav-link,
+.topbar-over-banner nav .home-order-link {
   color: #fff;
 }
 
 .topbar-over-banner nav button:hover,
+.topbar-over-banner nav .home-nav-link:hover,
 .topbar-over-banner nav .nav-active {
   border-color: rgba(255, 255, 255, 0.25);
   background: rgba(255, 255, 255, 0.16);
   color: #fff;
+}
+.topbar-over-banner nav .home-order-link {
+  border-color: rgba(226, 246, 174, 0.82);
+  background: #c5e96d;
+  color: #173a2d;
+}
+.topbar-over-banner nav .home-order-link:hover {
+  background: #d5f28c;
+  color: #173a2d;
 }
 
 .top-banner {
@@ -278,7 +303,8 @@ body {
   letter-spacing: 1.8px;
 }
 
-.hero-copy h1 {
+.hero-copy h1,
+.hero-copy h2 {
   max-width: 610px;
   margin-bottom: 19px;
   font-size: clamp(42px, 5.1vw, 66px);
@@ -286,7 +312,8 @@ body {
   letter-spacing: -1.4px;
 }
 
-.hero-copy h1 em {
+.hero-copy h1 em,
+.hero-copy h2 em {
   color: #4a8a54;
 }
 
@@ -441,7 +468,7 @@ body {
   margin: 0 auto;
   padding: 34px 38px;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 22px;
+  border-radius: 16px;
   background: rgba(255, 255, 255, 0.06);
   box-shadow: 0 24px 65px rgba(5, 30, 22, 0.12);
   backdrop-filter: blur(10px);
@@ -501,7 +528,7 @@ body {
 .feature-section img,
 .use-image img {
   border: 1px solid rgba(255, 255, 255, 0.46);
-  border-radius: 22px;
+  border-radius: 16px;
   transition: transform 500ms var(--ease-out), box-shadow 500ms var(--ease-out);
 }
 
@@ -606,7 +633,7 @@ footer .footer-brand span {
 .stat-card,
 .panel {
   border: 1px solid rgba(30, 75, 48, 0.09);
-  border-radius: 18px;
+  border-radius: 14px;
   background: rgba(255, 254, 250, 0.92);
   box-shadow: 0 12px 35px rgba(26, 61, 38, 0.045);
 }
@@ -635,6 +662,12 @@ footer .footer-brand span {
 
 .panel h2 {
   font-size: 27px;
+}
+
+.hero-copy h2 {
+  max-width: 610px;
+  margin: 0 0 19px;
+  font: 500 clamp(42px, 5.1vw, 66px)/1.02 'Playfair Display', serif;
 }
 
 .panel-heading {
@@ -686,6 +719,8 @@ footer .footer-brand span {
 }
 
 .icon-action {
+  min-width: 40px;
+  min-height: 40px;
   transition: transform 170ms var(--ease-out), background 170ms ease, color 170ms ease;
 }
 
@@ -809,9 +844,27 @@ footer .footer-brand span {
   }
 
   .topbar nav button,
-  .topbar-over-banner nav button {
+  .topbar nav .home-nav-link,
+  .topbar nav .home-order-link,
+  .topbar-over-banner nav button,
+  .topbar-over-banner nav .home-nav-link,
+  .topbar-over-banner nav .home-order-link {
     min-height: 40px;
-    padding: 0 11px;
+    justify-content: center;
+    padding: 0 9px;
+  }
+
+  .topbar-over-banner nav .home-nav-link span,
+  .topbar-over-banner nav .home-order-link span,
+  .topbar-over-banner nav .admin-nav span {
+    display: none;
+  }
+
+  .topbar-over-banner nav .home-nav-link,
+  .topbar-over-banner nav .home-order-link,
+  .topbar-over-banner nav .admin-nav {
+    width: 40px;
+    padding: 0;
   }
 
   .top-banner {
@@ -841,7 +894,8 @@ footer .footer-brand span {
     gap: 5px;
   }
 
-  .hero-copy h1 {
+  .hero-copy h1,
+  .hero-copy h2 {
     font-size: clamp(40px, 10vw, 54px);
   }
 
@@ -941,8 +995,15 @@ footer .footer-brand span {
     width: 90px;
   }
 
+  .topbar-over-banner nav .home-nav-link[href='#usos'] {
+    display: none;
+  }
+
   .topbar nav button,
-  .topbar-over-banner nav button {
+  .topbar nav .home-nav-link,
+  .topbar nav .home-order-link,
+  .topbar-over-banner nav button,
+  .topbar-over-banner nav .home-nav-link {
     padding: 0 9px;
   }
 
