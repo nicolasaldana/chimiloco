@@ -183,8 +183,8 @@ export default function AdminDashboard({
       <div className="admin-heading-copy">
         <button className="back-button" type="button" onClick={onGoHome}><ChevronLeft size={16} /> Volver al catálogo</button>
         <p className="eyebrow"><Activity size={14} /> Tu espacio de trabajo</p>
-        <h1>Panel administrativo</h1>
-        <p>Pedidos, ventas y pagos en un solo lugar.</p>
+        <h1>¡Hola, mamá, bienvenida!</h1>
+        <p><strong>Hoy todo está listo para ti.</strong> Organiza tus pedidos y sigue cada venta con tranquilidad.</p>
       </div>
       <div className="admin-heading-actions">
         <button className="admin-view-toggle" type="button" onClick={onToggleAdminTheme} aria-label={adminTheme === 'dark' ? 'Activar modo claro' : 'Activar modo oscuro'} title={adminTheme === 'dark' ? 'Modo claro' : 'Modo oscuro'}>{adminTheme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>

@@ -72,15 +72,13 @@ app.post('/api/orders', async (req, res) => {
   const parsed = orderSchema.safeParse(req.body)
   if (!parsed.success) return res.status(400).json({ error: 'Completa todos los datos del pedido.' })
   const { customerName, productId, quantity } = parsed.data
-  const product = (await rows('SELECT id, stock FROM products WHERE id = ? AND active = 1', [productId]))[0]
+  const product = (await rows('SELECT id FROM products WHERE id = ? AND active = 1', [productId]))[0]
   if (!product) return res.status(404).json({ error: 'El producto ya no está disponible.' })
-  if (product.stock < quantity) return res.status(409).json({ error: `Solo quedan ${product.stock} unidades disponibles.` })
 
   const tx = await getClient().transaction('write')
   let orderId
   try {
     const inserted = await tx.execute({ sql: 'INSERT INTO orders (customer_name, product_id, quantity) VALUES (?, ?, ?)', args: [customerName, productId, quantity] })
-    await tx.execute({ sql: 'UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?', args: [quantity, productId, quantity] })
     await tx.commit()
     orderId = inserted.lastInsertRowid
   } catch (error) {
@@ -95,16 +93,12 @@ app.post('/api/orders', async (req, res) => {
 app.patch('/api/orders/:id', async (req, res) => {
   const parsed = z.object({ customerName: z.string().trim().min(2).max(100), quantity: z.coerce.number().int().positive().max(100000) }).safeParse(req.body)
   if (!parsed.success) return res.status(400).json({ error: 'Revisa el nombre y la cantidad.' })
-  const existing = (await rows('SELECT id, product_id AS productId, quantity FROM orders WHERE id = ?', [req.params.id]))[0]
+  const existing = (await rows('SELECT id FROM orders WHERE id = ?', [req.params.id]))[0]
   if (!existing) return res.status(404).json({ error: 'Pedido no encontrado.' })
-  const difference = parsed.data.quantity - existing.quantity
-  const product = (await rows('SELECT stock FROM products WHERE id = ?', [existing.productId]))[0]
-  if (difference > 0 && product.stock < difference) return res.status(409).json({ error: `Solo quedan ${product.stock} unidades disponibles.` })
 
   const tx = await getClient().transaction('write')
   try {
     await tx.execute({ sql: 'UPDATE orders SET customer_name = ?, quantity = ? WHERE id = ?', args: [parsed.data.customerName, parsed.data.quantity, existing.id] })
-    await tx.execute({ sql: 'UPDATE products SET stock = stock - ? WHERE id = ?', args: [difference, existing.productId] })
     await tx.commit()
     res.json(await orderById(existing.id))
   } catch (error) {
@@ -114,13 +108,12 @@ app.patch('/api/orders/:id', async (req, res) => {
 })
 
 app.delete('/api/orders/:id', async (req, res) => {
-  const existing = (await rows('SELECT id, product_id AS productId, quantity FROM orders WHERE id = ?', [req.params.id]))[0]
+  const existing = (await rows('SELECT id FROM orders WHERE id = ?', [req.params.id]))[0]
   if (!existing) return res.status(404).json({ error: 'Pedido no encontrado.' })
 
   const tx = await getClient().transaction('write')
   try {
     await tx.execute({ sql: 'DELETE FROM orders WHERE id = ?', args: [existing.id] })
-    await tx.execute({ sql: 'UPDATE products SET stock = stock + ? WHERE id = ?', args: [existing.quantity, existing.productId] })
     await tx.commit()
     res.status(204).end()
   } catch (error) {
